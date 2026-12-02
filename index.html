@@ -96,7 +96,8 @@ ul.m{text-align:left;margin:6px 0;padding-left:20px}
 @keyframes sway{from{rotate:-9deg}to{rotate:9deg}}
 .it small{border:2px solid #1d2b22}
 .sp.pts{font-size:34px;font-weight:800;color:#1f7a24;text-shadow:0 0 4px #fff,0 0 8px #fff,0 0 12px #fff;animation-duration:1s}
-.sp.pts.bad{color:#c62828}
+.sp.pts.bad{color:#c40000;font-size:56px;margin-left:-12px;-webkit-text-stroke:4px #fff;paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.25),0 0 10px #fff}
+@media (min-width:700px) and (min-height:560px){.sp.pts.bad{font-size:78px;margin-left:-22px}}
 .bin.yum{animation:yum .45s}
 @keyframes yum{30%{transform:scale(1.2,.85)}60%{transform:scale(.92,1.15) translateY(-14px)}}
 .dotfx{position:absolute;width:11px;height:11px;border-radius:3px;pointer-events:none;z-index:10;animation:burst .7s ease-out forwards}
@@ -117,6 +118,15 @@ ul.m{text-align:left;margin:6px 0;padding-left:20px}
 /* Keep the whole result on one screen */
 @media (max-height:900px){#result{padding-top:6px}#result .av{width:72px!important;height:72px!important}#result h1{font-size:clamp(1.7rem,6vw,2.6rem);margin:2px 0}#result .stars{font-size:2.2rem;line-height:1.1}#result .big{font-size:2rem}#result .top{margin:3px auto}#result .card{padding:8px 14px;margin:4px 0}#result .btn{font-size:1.25rem;padding:7px 20px;margin:4px}#result .credits{margin-top:6px}}
 .it img{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 11px #fff3a0) drop-shadow(0 0 20px rgba(255,205,60,.75))}
+/* Wrong bin: big red card, red flash, red bin, and the right bin pointed out */
+#stage .bin.bad svg{filter:drop-shadow(0 0 6px #ff6b60) drop-shadow(0 0 14px rgba(255,59,48,.7))}
+#say .bub.bad{background:#ffe1de;border:2px solid #d9392f}
+/* Desktops and tablets: a bigger boy and speech bubble */
+@media (min-width:700px) and (min-height:560px){
+#say{top:76px;left:16px;gap:14px;max-width:min(calc(100% - 32px),780px);font-size:1.75rem}
+#say .av{width:112px;height:112px;border-width:5px}
+#say .bub{padding:10px 22px 12px;border-radius:26px;line-height:1.2}
+}
 .it small{box-shadow:0 0 10px 3px rgba(255,240,150,.85)}
 .it.d img{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px #ffe14a) drop-shadow(0 0 30px #ffc400)}
 #stage .bin svg{filter:drop-shadow(0 0 4px rgba(255,255,255,.75)) drop-shadow(0 3px 2px rgba(0,0,0,.3))}
@@ -251,7 +261,7 @@ function column(b){
  const best=Math.max(...xs.map(room));
  const free=xs.filter(x=>room(x)>=Math.min(best,IW*1.5));
  return free[Math.floor(Math.random()*free.length)]}
-function say(m,mood){$("#sTxt").textContent=m;$("#sAv").style.borderColor=mood==="bad"?"#d9392f":"#2f8f46";clearTimeout(sayT);sayT=setTimeout(()=>say("Catch the waste and drag it into the right bin!"),3500)}
+function say(m,mood){$("#sTxt").textContent=m;$("#sTxt").classList.toggle("bad",mood==="bad");$("#sAv").style.borderColor=mood==="bad"?"#d9392f":"#2f8f46";clearTimeout(sayT);sayT=setTimeout(()=>say("Catch the waste and drag it into the right bin!"),3500)}
 function hud(){$("#hT").classList.toggle("low",G.run&&G.time<=10);$("#hT").textContent="⏱ "+Math.ceil(Math.max(0,G.time));$("#hS").textContent="⭐ "+G.score;$("#hC").textContent="✅ "+G.correct}
 function pause(){if(!G.run||G.paused)return;G.paused=true;$("#pz").hidden=false}
 function resume(){if(!G.paused)return;G.paused=false;$("#pz").hidden=true;G.last=performance.now();requestAnimationFrame(tick)}
@@ -281,7 +291,7 @@ function party(n){
 function newGame(){
  (G.items||[]).forEach(o=>o.el.remove());
  G={score:0,correct:0,missed:0,miss:[],items:[],time:ROUND,el:0,sp:0,stage:0,streak:0,top:getTop(),beat:false,run:false,paused:false,last:performance.now()};$("#pz").hidden=true;
- show("game");IW=Math.min(150,$("#stage").clientWidth*.29);$("#stage").style.setProperty("--iw",IW+"px");$("#banner").classList.remove("pop");$("#stage").classList.remove("night");$("#party").replaceChildren();say("Namaskaram! Get ready!");hud();countdown()}
+ show("game");IW=Math.min(150,$("#stage").clientWidth*.29);$("#stage").style.setProperty("--iw",IW+"px");$("#banner").classList.remove("pop");binEls.forEach(b=>b.classList.remove("bad"));$("#stage").classList.remove("night");$("#party").replaceChildren();say("Namaskaram! Get ready!");hud();countdown()}
 function spawn(){
  const b=bounds(),used=G.items.map(o=>o.d[0]),pool=ITEMS.filter(x=>!used.includes(x[0])),d=pool[Math.floor(Math.random()*pool.length)];
  const el=document.createElement("div");el.className="it";
@@ -295,6 +305,11 @@ function spawn(){
 function put(o){o.el.style.left=o.x+"px";o.el.style.top=o.y+"px"}
 function hit(cx,cy){return binEls.find(b=>{const r=b.getBoundingClientRect();return cx>=r.left-6&&cx<=r.right+6&&cy>=r.top-14&&cy<=r.bottom})}
 function spark(bin,ch,kind=""){const r=bin.getBoundingClientRect(),s=$("#stage").getBoundingClientRect(),e=document.createElement("div");e.className="sp "+kind;e.textContent=ch;e.style.left=(r.left-s.left+r.width/2-14)+"px";e.style.top=(r.top-s.top)+"px";$("#stage").appendChild(e);setTimeout(()=>e.remove(),1000)}
+let wrongT;
+function wrong(o,bin){
+ binEls.forEach(b=>b.classList.remove("bad"));
+ bin.classList.add("bad");
+ clearTimeout(wrongT);wrongT=setTimeout(()=>binEls.forEach(b=>b.classList.remove("bad")),1800)}
 function drop(o,bin){
  if(!bin)return;
  const k=bin.dataset.b;
@@ -306,7 +321,7 @@ function drop(o,bin){
   if(G.top&&G.score>G.top&&!G.beat){G.beat=true;flash($("#banner"),"🏆 New top score!")}
   say(["Adipoli!","Kollaam!","Super, bin master!"][Math.floor(Math.random()*3)]+" "+o.d[0]+" goes in the "+BINS[k].t+" bin.");
   o.el.remove();G.items=G.items.filter(x=>x!==o)}
- else{G.streak=0;if(G.score)spark(bin,"-"+Math.min(5,G.score),"pts bad");G.score=Math.max(0,G.score-5);G.miss.push({n:o.d[0],right:o.d[2]});buzz();bin.classList.add("shake");setTimeout(()=>bin.classList.remove("shake"),400);spark(bin,"💥");
+ else{G.streak=0;if(G.score)spark(bin,"-"+Math.min(5,G.score),"pts bad");G.score=Math.max(0,G.score-5);G.miss.push({n:o.d[0],right:o.d[2]});buzz();wrong(o,bin);bin.classList.add("shake");setTimeout(()=>bin.classList.remove("shake"),400);spark(bin,"💥");
   say("Oops! "+o.d[0]+" goes in the "+BINS[o.d[2]].t+" bin. "+BINS[o.d[2]].why,"bad");
   const b=bounds();o.x=column(b);o.y=b.top;put(o)}
  hud()}
